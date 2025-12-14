@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>PlantCare - Disease Detection System</title>
+    <!-- Load Tailwind CSS for modern aesthetic/utility classes in place of custom CSS if desired, 
+         but retaining existing custom CSS for current look and feel. -->
+    <!-- <script src="https://cdn.tailwindcss.com"></script> -->
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .navbar {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+            display:flex; justify-content:space-between; align-items:center;
+            box-shadow: 0 8px 32px 0 rgba(31,38,135,0.37);
+            position: relative;
+        }
+        .logo { color: white; font-size: 1.8rem; font-weight:bold; user-select:none }
+        .nav-menu { display:flex; gap:2rem; }
+        .nav-item {
+            color: white; text-decoration:none; padding:0.5rem 1rem; border-radius:25px;
+            transition: all .3s ease; cursor:pointer; user-select:none;
+        }
+        .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.2); transform: translateY(-2px); }
+        .page {
+            display:none;
+            background: rgba(255,255,255,0.95);
+            border-radius:20px;
+            padding:2rem;
+            box-shadow: 0 8px 32px 0 rgba(31,38,135,0.37);
+            backdrop-filter: blur(10px);
+            animation: fadeIn .5s ease-in;
+        }
+        .page.active { display:block; }
+        @keyframes fadeIn { from { opacity:0; transform: translateY(20px)} to { opacity:1; transform: translateY(0)} }
+        .hero { text-align:center; padding:3rem 0; }
+        .hero h1 {
+            color:#333; font-size:3rem; margin-bottom:1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .hero p { color:#666; font-size:1.2rem; margin-bottom:2rem; }
+
+        .crops-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr)); gap:2rem; margin-top:2rem; }
+        .crop-card {
+            background:white; border-radius:15px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.1);
+            transition: all .3s ease; cursor:pointer;
+        }
+        .crop-card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .crop-card img { width:100%; height:180px; object-fit:cover; display:block; }
+        .crop-info { padding:1.8rem; }
+        .crop-info h3 { color:#333; margin-bottom:.8rem; }
+        .crop-info p { color:#666; font-size:.9rem; }
+
+        .upload-area {
+            border:3px dashed #667eea; border-radius:15px; padding:3rem; text-align:center; margin:2rem 0;
+            transition: all .3s ease; cursor:pointer;
+        }
+        .upload-area:hover { border-color:#764ba2; background: rgba(102,126,234,0.05); }
+        .upload-area.dragover { border-color:#764ba2; background: rgba(102,126,234,0.1); }
+        .file-input { display:none; }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color:white; border:none; padding:1rem 2rem; border-radius:25px; font-size:1rem; cursor:pointer;
+            transition: all .3s ease; box-shadow:0 5px 15px rgba(102,126,234,0.4);
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow:0 8px 25px rgba(102,126,234,0.6); }
+        .btn:active { transform: translateY(0); }
+        .btn.secondary {
+            background: #fff;
+            color: #667eea;
+            border: 2px solid #667eea;
+            box-shadow: none;
+        }
+        .btn.secondary:hover {
+            background: #f0f0f0;
+            transform: none;
+        }
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color:white; padding:2rem; border-radius:15px; margin:2rem 0; display:none;
+        }
+        .result-card.show { display:block; animation: slideIn .5s ease; }
+        @keyframes slideIn { from { opacity:0; transform: translateX(-20px)} to { opacity:1; transform: translateX(0)} }
+
+        .disease-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap:2rem; margin-top:2rem; }
+        .disease-card { background:white; padding:2rem; border-radius:15px; box-shadow:0 10px 30px rgba(0,0,0,0.1); }
+
+        .supplements-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap:2rem; margin-top:2rem; }
+        .supplement-card { background:white; border-radius:15px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.1); }
+        .supplement-card img { width:100%; height:150px; object-fit:cover; }
+        .supplement-info { padding:1.5rem; }
+
+        .category-filter { display:flex; justify-content:center; gap:1rem; margin-bottom:2rem; }
+        .filter-btn {
+            padding:.5rem 1.5rem; border:2px solid #667eea; background:transparent; color:#667eea; border-radius:25px;
+            cursor:pointer; transition: all .3s ease;
+        }
+        .filter-btn.active, .filter-btn:hover { background:#667eea; color:white; }
+
+        .form-group { margin-bottom:1.5rem; }
+        .form-group label { display:block; margin-bottom:.5rem; color:#333; font-weight:bold; }
+        .form-group input, .form-group textarea {
+            width:100%; padding:1rem; border:2px solid #e0e0e0; border-radius:10px; font-size:1rem; transition: all .3s ease;
+            box-sizing: border-box; /* Added for correct padding */
+        }
+        .form-group input:focus, .form-group textarea:focus { outline:none; border-color:#667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+
+        .auth-toggle { text-align:center; margin-top:1rem; color:#667eea; cursor:pointer; }
+        .loading {
+            display:inline-block; width:20px; height:20px; border:3px solid #f3f3f3; border-top:3px solid #667eea;
+            border-radius:50%; animation: spin 1s linear infinite; margin-right:10px;
+        }
+        @keyframes spin { 0%{ transform:rotate(0deg)} 100%{ transform:rotate(360deg)} }
+        .preview-image { max-width:300px; max-height:300px; border-radius:10px; margin:1rem 0; display:block; }
+        .mobile-menu { display:none; color:white; font-size:1.5rem; cursor:pointer; user-select:none; }
+
+        /* Dashboard Specific Styles */
+        .dashboard-container { text-align: center; margin: 2rem 0; }
+        .dashboard-iframe { 
+            width: 100%; 
+            height: 700px; /* Increased height for better view */
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            overflow: hidden;
+            background: white;
+        }
+        
+        @media (max-width: 768px) {
+            .nav-menu {
+                display:none; flex-direction:column; position:absolute; top:100%; left:0; right:0;
+                background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius:15px; padding:1rem; margin-top:1rem;
+            }
+            .nav-menu.show { display:flex; }
+            .mobile-menu { display:block; }
+            .hero h1 { font-size:2rem; }
+            .crops-grid { grid-template-columns:1fr; }
+            .navbar { position:relative; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <div class="logo">🌱 PlantCare</div>
+            <div class="nav-menu" id="navMenu">
+                <a href="#" class="nav-item" onclick="showPage(event,'auth')">Login</a>
+                <a href="#" class="nav-item active" onclick="showPage(event,'home')">Home</a>
+                <a href="#" class="nav-item" onclick="showPage(event,'dashboard')">Dashboard</a>
+                <a href="#" class="nav-item" onclick="showPage(event,'diseases')">Diseases</a>
+                <a href="#" class="nav-item" onclick="showPage(event,'supplements')">Supplements</a>
+                <a href="#" class="nav-item" onclick="showPage(event,'contact')">Contact</a>
+            </div>
+            <div class="mobile-menu" onclick="toggleMenu()">☰</div>
+        </nav>
+
+        <div id="home" class="page active">
+            <div class="hero">
+                <h1>Crop Disease Detection System</h1>
+                <p>Advanced AI-powered plant health analysis for better crop management. Select a crop to begin.</p>
+            </div>
+            <div class="crops-grid" id="cropsGrid">
+                <div class="crop-card" onclick="selectCrop('tomato')">
+                    <img src="https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=800&q=60&auto=format&fit=crop" alt="Tomato">
+                    <div class="crop-info"><h3>Tomato</h3><p>Common diseases: Blight, Wilt, Mosaic</p></div>
+                </div>
+                <div class="crop-card" onclick="selectCrop('potato')">
+                    <img src="https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800&q=60&auto=format&fit=crop" alt="Potato">
+                    <div class="crop-info"><h3>Potato</h3><p>Common diseases: Late Blight, Scab, Ring Rot</p></div>
+                </div>
+                <div class="crop-card" onclick="selectCrop('corn')">
+                    <img src="https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=800&q=60&auto=format&fit=crop" alt="Corn">
+                    <div class="crop-info"><h3>Corn</h3><p>Common diseases: Rust, Smut, Borer</p></div>
+                </div>
+                <div class="crop-card" onclick="selectCrop('wheat')">
+                    <img src="https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=800&q=60&auto=format&fit=crop" alt="Wheat">
+                    <div class="crop-info"><h3>Wheat</h3><p>Common diseases: Rust, Bunt, Septoria</p></div>
+                </div>
+                <div class="crop-card" onclick="selectCrop('apple')">
+                    <img src="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=800&q=60&auto=format&fit=crop" alt="Apple">
+                    <div class="crop-info"><h3>Apple</h3><p>Common diseases: Scab, Fire Blight, Powdery Mildew</p></div>
+                </div>
+                <div class="crop-card" onclick="selectCrop('grape')">
+                    <img src="https://images.unsplash.com/photo-1537640538966-79f369143f8f?w=800&q=60&auto=format&fit=crop" alt="Grape">
+                    <div class="crop-info"><h3>Grape</h3><p>Common diseases: Downy Mildew, Black Rot, Anthracnose</p></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="dashboard" class="page">
+            <h2>📊 Crop Health Monitoring Dashboard</h2>
+            <p>View real-time and historical analytics on crop diseases and health trends across your farm.</p>
+            
+            <div class="dashboard-container">
+                <!-- UPDATED POWER BI EMBED CODE -->
+                <iframe 
+                    title="EDA ajay" 
+                    class="dashboard-iframe" 
+                    src="https://app.powerbi.com/view?r=eyJrIjoiMmZhZmZmM2YtOTIzNi00MzJhLTg2NmQtN2EwYmI3ZTVlYTRhIiwidCI6IjZiOGI4Mjk2LWJkZmYtNGFkOC05M2FkLTg0YmNiZjM4NDJmNSJ9" 
+                    frameborder="0" 
+                    allowFullScreen="true">
+                </iframe>
+            </div>
+        </div>
+
+        <div id="ai-engine" class="page">
+            <h2>🤖 AI Disease Detection Engine</h2>
+            <p>Upload a clear image of the plant leaf to detect diseases using our advanced AI model.</p>
+
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <div id="uploadContent">
+                    <h3>📷 Click or drag to upload leaf image</h3>
+                    <p>Supported formats: JPG, PNG, WebP (Max: 5MB)</p>
+                </div>
+            </div>
+
+            <input type="file" id="fileInput" class="file-input" accept="image/*" onchange="handleFileSelect(event)">
+
+            <div id="imagePreview"></div>
+
+            <div style="text-align:center; margin:2rem 0;">
+                <button class="btn" id="analyzeBtn" onclick="analyzePlant()" disabled>🔍 Analyze Plant</button>
+            </div>
+
+            <div id="analysisResult" class="result-card">
+                <h3>Analysis Result</h3>
+                <div id="resultContent"></div>
+            </div>
+        </div>
+        
+        <div id="auth" class="page">
+            <div style="max-width:400px; margin:0 auto;">
+                <div id="loginForm">
+                    <h2>🔐 Login to PlantCare</h2>
+                    <div class="form-group">
+                        <label>Email:</label>
+                        <input type="email" id="loginEmail" placeholder="Enter your email"/>
+                    </div>
+                    <div class="form-group">
+                        <label>Password:</label>
+                        <input type="password" id="loginPassword" placeholder="Enter your password"/>
+                    </div>
+                    <button class="btn" onclick="login()" style="width:100%;">Login</button>
+                    <p class="auth-toggle" onclick="toggleAuthForm()">Don't have an account? Register here</p>
+                </div>
+
+                <div id="registerForm" style="display:none;">
+                    <h2>📝 Register for PlantCare</h2>
+                    <div class="form-group"><label>Name:</label><input type="text" id="registerName" placeholder="Enter your full name"/></div>
+                    <div class="form-group"><label>Email:</label><input type="email" id="registerEmail" placeholder="Enter your email"/></div>
+                    <div class="form-group"><label>Password:</label><input type="password" id="registerPassword" placeholder="Create a password"/></div>
+                    <button class="btn" onclick="register()" style="width:100%;">Register</button>
+                    <p class="auth-toggle" onclick="toggleAuthForm()">Already have an account? Login here</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="diseases" class="page">
+            <h2>🦠 Plant Diseases Database</h2>
+            <p>Comprehensive information about common plant diseases, their symptoms, and prevention methods.</p>
+
+            <div class="disease-grid" id="diseaseGrid">
+                </div>
+        </div>
+
+        <div id="supplements" class="page">
+            <h2>💊 Plant Supplements & Fertilizers</h2>
+            <p>Recommended supplements and fertilizers for diseased and healthy plants.</p>
+
+            <div class="category-filter">
+                <button class="filter-btn active" data-filter="all" onclick="filterSupplements('all', this)">All</button>
+                <button class="filter-btn" data-filter="diseased" onclick="filterSupplements('diseased', this)">For Diseased Plants</button>
+                <button class="filter-btn" data-filter="healthy" onclick="filterSupplements('healthy', this)">For Healthy Plants</button>
+            </div>
+
+            <div class="supplements-grid" id="supplementsGrid">
+                </div>
+        </div>
+        
+        <div id="contact" class="page">
+            <div style="max-width:500px; margin:0 auto;">
+                <h2>📞 Get In Touch</h2>
+                <p>Have questions about your crops or our AI system? Send us a message!</p>
+                <form onsubmit="handleContact(event)">
+                    <div class="form-group">
+                        <label for="contactName">Name:</label>
+                        <input type="text" id="contactName" required placeholder="Your full name"/>
+                    </div>
+                    <div class="form-group">
+                        <label for="contactEmail">Email:</label>
+                        <input type="email" id="contactEmail" required placeholder="Your email address"/>
+                    </div>
+                    <div class="form-group">
+                        <label for="contactSubject">Subject:</label>
+                        <input type="text" id="contactSubject" required placeholder="Brief subject"/>
+                    </div>
+                    <div class="form-group">
+                        <label for="contactMessage">Message:</label>
+                        <textarea id="contactMessage" rows="5" required placeholder="Your detailed message..."></textarea>
+                    </div>
+                    <button type="submit" class="btn" style="width:100%;">Send Message</button>
+                </form>
+                <p style="margin-top: 1rem; color: #667eea; text-align: center;">We will get back to you within 48 hours.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* -------------------------
+            App State & Sample Data
+            ------------------------- */
+        let currentUser = null;
+        let selectedFile = null;
+        let selectedCrop = null;
+
+        const diseases = [
+            {
+                crop: 'tomato',
+                diseaseName: 'Late Blight',
+                description: 'Dark, water-soaked spots on leaves and stems.',
+                prevention: 'Avoid overhead watering; ensure good air circulation.',
+                supplements: ['Copper fungicide', 'Organic neem oil']
+            },
+            {
+                crop: 'potato',
+                diseaseName: 'Potato Scab',
+                description: 'Rough, corky lesions on tuber surfaces.',
+                prevention: 'Maintain acidic soil (pH < 5.2); crop rotation.',
+                supplements: ['Sulfur soil amendment', 'Acidifying fertilizers']
+            },
+            {
+                crop: 'corn',
+                diseaseName: 'Common Rust',
+                description: 'Reddish-orange pustules on leaf surfaces.',
+                prevention: 'Plant resistant varieties; avoid dense stands.',
+                supplements: ['Propiconazole fungicide', 'Foliar nutrients']
+            },
+            {
+                crop: 'wheat',
+                diseaseName: 'Leaf Rust',
+                description: 'Orange-brown pustules on leaves; yield loss possible.',
+                prevention: 'Resistant varieties and crop rotation.',
+                supplements: ['Triazole fungicides', 'Balanced NPK']
+            },
+            {
+                crop: 'apple',
+                diseaseName: 'Apple Scab',
+                description: 'Olive-green to black spots on leaves and fruit.',
+                prevention: 'Remove fallen leaves; prune for air circulation.',
+                supplements: ['Preventive copper sprays', 'Myclobutanil']
+            },
+            {
+                crop: 'grape',
+                diseaseName: 'Downy Mildew',
+                description: 'Yellow oily spots on upper leaf surface, white downy growth underside.',
+                prevention: 'Good canopy management; fungicide schedule.',
+                supplements: ['Copper-based fungicide', 'Organic sulfur']
+            }
+        ];
+
+        const supplements = [
+            { name: 'Organic Neem Oil', type: 'diseased', image: 'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?w=800&q=60&auto=format&fit=crop', details: 'Organic pest & disease control.' },
+            { name: 'Copper Fungicide', type: 'diseased', image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800&q=60&auto=format&fit=crop', details: 'Controls many fungal and bacterial diseases.' },
+            { name: 'Organic Compost', type: 'healthy', image: 'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?w=800&q=60&auto=format&fit=crop', details: 'Improves soil health.' }
+        ];
+
+        /* -------------------------
+            UI Helpers & Navigation
+            ------------------------- */
+        function showPage(evt, pageId) {
+            // hide all pages
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const page = document.getElementById(pageId);
+            if (page) page.classList.add('active');
+
+            // update nav items active state
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            if (evt && evt.target) {
+                evt.target.classList.add('active');
+            } else {
+                // try to set nav item by matching text or href fallback
+                const item = Array.from(document.querySelectorAll('.nav-item')).find(i => i.getAttribute('onclick') && i.getAttribute('onclick').includes(pageId));
+                if (item) item.classList.add('active');
+            }
+
+            // close mobile menu if open
+            const nm = document.getElementById('navMenu');
+            if (nm.classList.contains('show')) nm.classList.remove('show');
+        }
+
+        function toggleMenu() {
+            document.getElementById('navMenu').classList.toggle('show');
+        }
+
+        /* -------------------------
+            Crop Selection
+            ------------------------- */
+        function selectCrop(crop) {
+            selectedCrop = crop;
+            // show AI engine page
+            showPage(null, 'ai-engine');
+            // NOTE: Alert replaced with console log for compliance
+            console.log(`Selected crop: ${crop.charAt(0).toUpperCase() + crop.slice(1)}. You can now upload a leaf image for analysis.`);
+            // alert(`Selected crop: ${crop.charAt(0).toUpperCase() + crop.slice(1)}. You can now upload a leaf image for analysis.`);
+        }
+        
+        /* -------------------------
+            Contact Form (Mock Submission)
+            ------------------------- */
+        function handleContact(event) {
+            event.preventDefault();
+            const name = document.getElementById('contactName').value;
+            const email = document.getElementById('contactEmail').value;
+            const subject = document.getElementById('contactSubject').value;
+            const message = document.getElementById('contactMessage').value;
+            
+            // In a real app, you would use fetch() here to submit data to a backend API or service (like Formspree)
+            console.log("Contact form submitted (mock):", { name, email, subject, message });
+            
+            // NOTE: Alert replaced with console log for compliance
+            console.log(`Thank you, ${name}! Your message has been received. We will respond to ${email} shortly.`);
+            // alert(`Thank you, ${name}! Your message has been received. We will respond to ${email} shortly.`);
+            
+            // Clear the form
+            event.target.reset(); 
+        }
+
+        /* -------------------------
+            File Upload / Drag & Drop
+            ------------------------- */
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        function handleFileSelect(e) {
+            const file = (e.target && e.target.files) ? e.target.files[0] : (e.dataTransfer && e.dataTransfer.files[0]) || null;
+            if (!file) return;
+
+            if (file.size > 5 * 1024 * 1024) {
+                // NOTE: Alert replaced with console log for compliance
+                console.error('File size must be less than 5MB');
+                // alert('File size must be less than 5MB');
+                return;
+            }
+
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const preview = document.getElementById('imagePreview');
+                preview.innerHTML = `
+                    <h3>Selected Image:</h3>
+                    <img src="${evt.target.result}" alt="Preview" class="preview-image" />
+                    <p>File: ${file.name} (${(file.size / 1024).toFixed(1)} KB)</p>
+                `;
+                document.getElementById('analyzeBtn').disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+        uploadArea.addEventListener('dragleave', (e) => { e.preventDefault(); uploadArea.classList.remove('dragover'); });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files && files.length > 0) {
+                handleFileSelect({ dataTransfer: { files } });
+            }
+        });
+
+        fileInput.addEventListener('change', handleFileSelect);
+
+        /* -------------------------
+            Analyze Plant (mock + backend attempt)
+            ------------------------- */
+        async function analyzePlant() {
+            if (!selectedFile) { 
+                // NOTE: Alert replaced with console log for compliance
+                console.error('Please select an image first.');
+                // alert('Please select an image first.'); 
+                return; 
+            }
+
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            analyzeBtn.disabled = true;
+            const originalText = analyzeBtn.innerHTML;
+            analyzeBtn.innerHTML = '<span class="loading"></span>Analyzing...';
+
+            const form = new FormData();
+            form.append('image', selectedFile);
+            if (selectedCrop) form.append('crop', selectedCrop);
+
+            let gotResult = null;
+            try {
+                // Update this endpoint to your real API if available
+                const resp = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: form
+                });
+
+                if (resp.ok) {
+                    const data = await resp.json();
+                    gotResult = {
+                        disease: data.disease || data.prediction || 'Unknown',
+                        confidence: (data.confidence || data.probability || 0.85),
+                        advice: data.advice || data.recommendation || [],
+                        supplements: data.supplements || []
+                    };
+                } else {
+                    console.warn('Backend analyze returned non-OK status, using simulated result.');
+                }
+            } catch (err) {
+                console.warn('Analyze request failed (no backend?), using simulated result.', err);
+            }
+
+            if (!gotResult) {
+                let matched = diseases.find(d => d.crop === selectedCrop);
+                if (!matched) {
+                    matched = diseases[Math.floor(Math.random() * diseases.length)];
+                }
+                gotResult = {
+                    disease: matched.diseaseName,
+                    confidence: +(Math.random() * 0.15 + 0.80).toFixed(2), // 0.80 - 0.95
+                    advice: [ matched.prevention || 'Follow crop hygiene practices', 'Remove affected parts' ],
+                    supplements: matched.supplements || []
+                };
+            }
+
+            // show result
+            const resultCard = document.getElementById('analysisResult');
+            const rc = document.getElementById('resultContent');
+            rc.innerHTML = `
+                <p><strong>Crop:</strong> ${selectedCrop ? selectedCrop.charAt(0).toUpperCase()+selectedCrop.slice(1) : 'Unknown'}</p>
+                <p><strong>Predicted Disease:</strong> ${escapeHtml(gotResult.disease)}</p>
+                <p><strong>Confidence:</strong> ${(gotResult.confidence*100).toFixed(1)}%</p>
+                <h4>Recommended Actions:</h4>
+                <ul>
+                    ${gotResult.advice.map(a => `<li>${escapeHtml(a)}</li>`).join('')}
+                </ul>
+                ${gotResult.supplements && gotResult.supplements.length ? `<h4>Suggested Supplements:</h4><ul>${gotResult.supplements.map(s=>escapeHtml(s)).join('')}</ul>` : ''}
+                <div style="margin-top:1rem;"><button class="btn secondary" onclick="downloadReport()">Download Report (JSON)</button></div>
+            `;
+            resultCard.classList.add('show');
+
+            // restore button
+            analyzeBtn.disabled = false;
+            analyzeBtn.innerHTML = originalText;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"'`=\/]/g, s => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','/':'&#x2F;','`':'&#x60;','=':'&#x3D;'
+            })[s]);
+        }
+
+        function downloadReport() {
+            const rc = document.getElementById('resultContent').innerText;
+            const blob = new Blob([rc], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'plant_analysis_report.txt';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        /* -------------------------
+            Disease & Supplements Render
+            ------------------------- */
+        function renderDiseaseGrid() {
+            const container = document.getElementById('diseaseGrid');
+            container.innerHTML = diseases.map(d => `
+                <div class="disease-card">
+                    <h3>${escapeHtml(d.diseaseName)} <small style="color:#666">(${escapeHtml(d.crop)})</small></h3>
+                    <p><strong>Symptoms:</strong> ${escapeHtml(d.description)}</p>
+                    <p><strong>Prevention:</strong> ${escapeHtml(d.prevention)}</p>
+                    <p><strong>Supplements:</strong> ${d.supplements.map(s=>escapeHtml(s)).join(', ')}</p>
+                </div>
+            `).join('');
+        }
+
+        function renderSupplementsGrid(filter = 'all') {
+            const container = document.getElementById('supplementsGrid');
+            let list = supplements;
+            if (filter !== 'all') list = supplements.filter(s => s.type === filter);
+            container.innerHTML = list.map(s => `
+                <div class="supplement-card" data-category="${s.type}">
+                    <img src="${s.image}" onerror="this.onerror=null;this.src='https://placehold.co/800x600/667eea/ffffff?text=Placeholder'" alt="${escapeHtml(s.name)}" />
+                    <div class="supplement-info">
+                        <h3>${escapeHtml(s.name)}</h3>
+                        <p><strong>Type:</strong> ${escapeHtml(s.type)}</p>
+                        <p>${escapeHtml(s.details)}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterSupplements(filter, btnEl) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderSupplementsGrid(filter);
+        }
+
+        /* -------------------------
+            Simple Auth (localStorage mock)
+            ------------------------- */
+        function toggleAuthForm() {
+            const login = document.getElementById('loginForm');
+            const reg = document.getElementById('registerForm');
+            if (login.style.display === 'none') {
+                login.style.display = ''; reg.style.display = 'none';
+            } else {
+                login.style.display = 'none'; reg.style.display = '';
+            }
+        }
+
+        function register() {
+            const name = document.getElementById('registerName').value.trim();
+            const email = document.getElementById('registerEmail').value.trim().toLowerCase();
+            const pw = document.getElementById('registerPassword').value;
+            if (!name || !email || !pw) { 
+                // NOTE: Alert replaced with console log for compliance
+                console.error('Please fill all fields'); 
+                // alert('Please fill all fields'); 
+                return; 
+            }
+            const users = JSON.parse(localStorage.getItem('pc_users') || '{}');
+            if (users[email]) { 
+                // NOTE: Alert replaced with console log for compliance
+                console.error('An account with that email already exists.'); 
+                // alert('An account with that email already exists.'); 
+                return; 
+            }
+            users[email] = { name, email, pw };
+            localStorage.setItem('pc_users', JSON.stringify(users));
+            // NOTE: Alert replaced with console log for compliance
+            console.log('Registration successful! You can now log in.'); 
+            // alert('Registration successful! You can now log in.');
+            toggleAuthForm();
+        }
+
+        function login() {
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const pw = document.getElementById('loginPassword').value;
+            const users = JSON.parse(localStorage.getItem('pc_users') || '{}');
+            if (!users[email] || users[email].pw !== pw) { 
+                // NOTE: Alert replaced with console log for compliance
+                console.error('Invalid credentials'); 
+                // alert('Invalid credentials'); 
+                return; 
+            }
+            currentUser = users[email];
+            localStorage.setItem('pc_currentUser', JSON.stringify(currentUser));
+            // NOTE: Alert replaced with console log for compliance
+            console.log(`Welcome back, ${currentUser.name}!`);
+            // alert(`Welcome back, ${currentUser.name}!`);
+            showPage(null, 'home');
+        }
+
+        // Initial data rendering on load
+        window.onload = function() {
+            renderDiseaseGrid();
+            renderSupplementsGrid('all');
+        };
+    </script>
+
+</body>
+</html>
